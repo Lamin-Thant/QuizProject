@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Number Quiz Game</title>
+
+<style>
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    margin: 0;
+    padding: 0;
+}
+
+h1 {
+  text-align: center;
+  padding: 12px;
+  font-size: 40px;
+}
+.logo-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px; /* space between logo and text */
+}
+
+
+.container {
+    display: flex;
+    gap: 20px;
+    padding: 20px;
+}
+
+/* Number Grid */
+.number-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 60px);
+    gap: 10px;
+}
+
+.number-grid button {
+    background: #ffffff;
+    color: #333;
+    border: none;
+    padding: 15px;
+    font-size: 16px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.number-grid button:hover {
+    background: #ffd369;
+}
+
+.number-grid button.used {
+    background: #999;
+    cursor: not-allowed;
+}
+
+/* Question Box */
+.quiz-box {
+    flex: 1;
+    background: rgba(255,255,255,0.15);
+    padding: 20px;
+    border-radius: 15px;
+    display: none;
+}
+
+.timer {
+    font-size: 35px;
+    margin-bottom: 10px;
+    color: #ffeb3b;
+}
+
+.options label {
+    font-size: 40px;      /* 🔥 bigger options */
+    line-height: 1.6;
+    padding: 14px 16px;
+    display: block;
+    cursor: pointer;
+}
+
+.options input {
+    transform: scale(2);   /* bigger radio button */
+    margin-right: 12px;
+}
+.options label:hover {
+    background: rgba(255,255,255,0.3);
+    border-radius: 10px;
+}
+
+
+
+button.action {
+    margin-top: 15px;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    background: #00e676;
+    font-size: 26px;
+    cursor: pointer;
+}
+
+.answer {
+    margin-top: 15px;
+    font-size: 35px;
+    color: #ffeb3b;
+}
+
+.answer {
+    animation: pop 0.3s ease-in-out;
+}
+
+@keyframes pop {
+    0% { transform: scale(0.9); }
+    100% { transform: scale(1); }
+}
+
+
+.active {
+    background: gold;
+    padding: 6px;
+    border-radius: 5px;
+}
+.teams-bar {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.team-btn {
+    background: rgba(255,255,255,0.25);
+    padding: 12px 18px;
+    border-radius: 12px;
+    min-width: 200px;
+    text-align: center;
+    font-size: 24px;
+    transition: 0.3s;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+}
+
+.team-btn strong {
+    display: block;
+    font-size: 26px;
+}
+
+.team-btn.active {
+    background: linear-gradient(135deg, #ffd369, #ff9800);
+    color: #333;
+    transform: scale(1.05);
+}
+
+#questionText {
+    font-size: 40px;           /* ↑ increased from default */
+    font-weight: bold;
+    margin-bottom: 15px;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>
+  <span class="logo-text">
+    <img src="Logo.png" width="80" height="80" alt="Logo">
+    (၇၉) နှစ်မြောက်ပြည်ထောင်စုနေ့အထိမ်းအမှတ် ဉာဏ်စမ်းပဟေဠိပြိုင်ပွဲ
+  </span>
+</h1>
+
+<div id="teams" class="teams-bar"></div>
+
+
+
+<div class="container">
+    <div class="number-grid" id="numberGrid"></div>
+
+    <div class="quiz-box" id="quizBox">
+        
+        <div class="timer" id="timer">အချိန်: 30</div>
+        <h2 id="questionText"></h2>
+        <div class="options" id="options"></div>
+        <button class="action" onclick="showAnswer()">အဖြေကြည့်မည်</button>
+        <div class="answer" id="answerText"></div>
+    </div>
+</div>
+
+<audio id="bgSound" loop preload="auto">
+    <source src="sound.mp3" type="audio/mpeg">
+</audio>
+
+<!-- Correct answer sound -->
+<audio id="correctSound" preload="auto">
+   <source src="correct1.mp3" type="audio/mpeg">
+</audio>
+
+<!-- Wrong answer sound -->
+<audio id="wrongSound" preload="auto">
+   <source src="wrong.mp3" type="audio/mpeg">
+</audio>
+
+
+<script>
+
+/* Sample Questions */
+const questions = {
+    1: {
+        q: "ကုန်းဘောင်မင်းဆက်၏ခြောက်ဆက်မြောက်မင်းကိုဖော်ပြပါ။ ",
+        options: ["ဗဒုံမင်း", "ဆင်ဖြူရှင်", "ဘကြီးတော်"],
+        answer: "ဗဒုံမင်း"
+    },
+    2: {
+        q: "စစ်ကိုင်းတိုင်းဒေသကြီး၏အကျယ်အဝန်းစတုရန်းမိုင်ကိုဖော်ပြပါ။",
+        options: ["၃၆၁၈၉.၅", "၃၆၁၇၉.၅", "၃၆၁၉၇.၅"],
+        answer: "၃၆၁၇၉.၅"
+    },
+    3: {
+        q: "ကုန်းဘောင်ခေတ် ရခိုင်ပြည်နယ်ကိုသိမ်းပိုက်နိုင်ခဲ့သူမှာ မည်သူနည်း။",
+        options: ["အလောင်းဘုရား", "ကနောင်မင်းသား", "အိမ်ရှေ့မင်းသားဦးပေါ်"],
+        answer: "အိမ်ရှေ့မင်းသားဦးပေါ်"
+    },
+    4: {
+        q: "စစ်ကိုင်းတိုင်းဒေသကြီး ခန္တီးမြို့မှ မည်သည့်တွင်းထွက်ပစ္စည်း ထွက်သနည်း။",
+        options: ["ရွှေ", "ကျောက်စိမ်း", "ကျောက်မီးသွေး"],
+        answer: "ကျောက်စိမ်း"
+    },
+    5: {
+        q: "ပုဂံကို ယူနက်စကိုကမ္ဘာ့အမွေအနှစ်အဖြစ် ၂၀၁၉ ခုနှစ်မည်သည့်လတွင် သတ်မှတ်ခဲ့သနည်း။",
+        options: ["ဇွန်", "ဇူလိုင်", "သြဂုတ်"],
+        answer: "ဇူလိုင်"
+    },
+    6: {
+        q: "ချင်းတွင်းမြစ်တွင် ပထမဆုံးတည်ဆောက်ခဲ့သော တံတားကိုရွေးပါ၊",
+        options: ["ဆင်ဖြူရှင်တံတား(ချောင်းဦး)", "ချင်းတွင်းတံတား(မုံရွာ)", "ချင်းတွင်းတံတား(ခန္တီး)"],
+        answer: "ဆင်ဖြူရှင်တံတား(ချောင်းဦး)"
+    },
+    7: {
+        q: "ဗိုလ်ချုပ်အောင်ဆန်းတွင်မွေးချင်းမည်မျှရှိသနည်း။",
+        options: ["၇ယောက်", "၈ယောက်", "၉ယောက်"],
+        answer: "၉ယောက်"
+    },
+    8: {
+        q: "ဂျပန်ဝင်ရောက်လာ၍ဆုတ်ခွာပြီး အင်္ဂလိပ်တို့သည် အိန္ဒိယနိုင်ငံ မည်သည့်မြို့ကို မြို့တော်အဖြစ် သတ်မှတ်ခဲ့သနည်း။",
+        options: ["ကာလကတ္တား", "နယူးဒေလီ", "ဆင်းမလား"],
+        answer: "ဆင်းမလား"
+    },
+     9: {
+        q: "၁၉၀၀ ပြည့်နှစ်အထိ မြန်မာနိုင်ငံနိုင်ငံခြားပို့ကုန်၏ ငါးပုံတစ်ပုံမှာ မည်သည့်အရာဖြစ်သနည်း။",
+        options: ["ဝါ", "သစ်သား", "ရေနံ"],
+        answer: "သစ်သား"
+    },
+     10: {
+        q: "ဗိုလ်ချုပ်အောင်ဆန်းသည် Burma and Buddhism ဆောင်းပါးကို မည်သည့်မဂ္ဂဇင်းတွင် ရေးသားခဲ့သနည်း။",
+        options: ["အိုးဝေ", "နဂါးနီ", "ဂန္ဓလောက"],
+        answer: "ဂန္ဓလောက"
+    },
+    11: {
+        q: "စစ်ကိုင်းတိုင်းဒေသကြီးအတွင်းရှိ ဖလံဂုဏ်ရွာသည် မည်သူ၏ဇာတိဖြစ်သနည်း။",
+        options: ["စုဖုရားလတ်", "ကနောင်မင်းသား", "နန်းမတော်မယ်နု"],
+        answer: "နန်းမတော်မယ်နု"
+    },
+    12: {
+        q: "တို့ဗမာအစည်းအရုံးကို ရန်ကုန်မြို့ မည်သည့်အရပ်တွင်တည်ထောင်ခဲ့သနည်း၊။",
+        options: ["ဗဟန်း", "စမ်းချောင်း", "ကမာရွတ်"],
+        answer: "ဗဟန်း"
+    },
+    13: {
+        q: "ပြည်တွင်းလေကြောင်းသယ်ယူပို့ဆောင်‌ရေးလုပ်ငန်းကို မည်သည့်ခုနှစ်တွင် စတင်ခဲ့သနည်း၊။",
+        options: ["၁၉၂၄", "၁၉၃၄", "၁၉၄၄"],
+        answer: "၁၉၃၄"
+    },
+    14: {
+        q: "ငရဲခွေးကြီးလွတ်နေပြီဆောင်းပါးကို မည်သည့်ခုနှစ်တွင်ရေးခဲ့သနည်း၊",
+        options: ["၁၉၃၆", "၁၉၃၇", "၁၉၃၈"],
+        answer: "၁၉၃၆"
+    },
+    15: {
+        q: "မုံရွာမြို့နယ်ဖွား ရဲဘော်သုံးကျိပ်ဝင်တစ်ဦးမှာ မည်သူနည်း၊",
+        options: ["ဗိုလ်ဇေယျ", "ဗိုလ်အောင်ကျော်", "ဗိုလ်သူရိန်"],
+        answer: "ဗိုလ်ဇေယျ"
+    },
+    16: {
+        q: "စစ်ကိုင်းတိုင်းအတွင်းရှိ မြန်မာနိုင်ငံ၏အကြီးဆုံးရွှေထွက်ရာဒေသကို ဖော်ပြပါ။",
+        options: ["ကျောက်ပုထိုး", "ရေနံသာ", "ပန်းသာ"],
+        answer: "ကျောက်ပုထိုး"
+    },
+    17: {
+        q: "ပထမဆုံးသောအမျိုးသားကောလိပ်ကျောင်းကိုမည်သည့်နေ့ရက်တွင်ဖွင့်လှစ်ခဲ့သနည်း။",
+        options: ["၁၉၂၁ခုနှစ်သြဂုတ်၂၀", "၁၉၂၁ခုနှစ်စက်တင်ဘာ၂၀", "၁၉၂၁ခုနှစ်အောက်တိုဘာ၂၀"],
+        answer: "၁၉၂၁ခုနှစ်သြဂုတ်၂၀"
+    },
+    18: {
+        q: "သူရိယမဂ္ဂဇင်းတွင် ရေးသားခဲ့သော ဗိုလ်ချုပ်အောင်ဆန်း၏ ကလောင်အမည်ကိုရွေးပါ။",
+        options: ["အညာသားကလေး", "တေဇ", "မောင်ထိန်"],
+        answer: "အညာသားကလေး"
+    },
+    19: {
+        q: "မွန်အမျိုးသားနေ့ကိုမည်သည့်ရက်တွင်ကျင်းပသနည်း။",
+        options: ["ပြာသိုလဆန်း၁ရက်", "ပြာသိုလပြည့်ကျော်၁ရက်", "တပို့တွဲလပြည့်ကျော်၁ရက်"],
+        answer: "တပို့တွဲလပြည့်ကျော်၁ရက်"
+    },
+     20: {
+        q: "ဇွဲကပင်တောင်သည် ပင်လယ်ရေမျက်နှာပြင်အထက် အမြင့်ပေမည်မျှရှိသနည်း။",
+        options: ["၂၃၇၀", "၂၃၇၁", "၂၃၇၂"],
+        answer: "၂၃၇၁"
+    },
+    21: {
+        q: "ဝိုင်အမ်ဘီအေအသင်းကိုမည်သည့်ခုနှစ်တွင်စတင်ဖွဲ့စည်းခဲ့သနည်း။",
+        options: ["၁၉၀၅", "၁၉၀၆", "၁၉၀၇"],
+        answer: "၁၉၀၆"
+    },
+    22: {
+        q: "ဟန်လင်းမြို့ဟောင်းတွင် တံခါးမည်မျှရှိသည်ဟု အဆိုရှိသနည်း။",
+        options: ["၁၄", "၂၄", "၂၅"],
+        answer: "၂၄"
+    },
+    23: {
+        q: "မြန်မာ့လွတ်လပ်ရေးကြေငြာစာတမ်းတွင် အပိုဒ်ရေ မည်မျှပါရှိသနည်း။",
+        options: ["၅", "၆", "၇"],
+        answer: "၆"
+    },
+    24: {
+        q: "ထန်တလန်မြို့၏ မူလအမည်ကို မြန်မာလိုပြန်ဆိုလျှင် မည်သည်ဖြစ်သနည်း။",
+        options: ["တောင်ထိပ်ဖျား", "သင်္ချိုင်းကုန်း", "တိမ်တိုက်"],
+        answer: "သင်္ချိုင်းကုန်း"
+    },
+    25: {
+        q: "ဟိုက်ပါ‌‌‌‌ရေတံခွန်သည် မည်သည့်ချောင်းပေါ်တွင် တည်ရှိသနည်း။",
+        options: ["နမ့်ခန်", "နမ့်ဆန်", "နမ့်ပန်"],
+        answer: "နမ့်ပန်"
+    },
+    26: {
+        q: "ဦးပိန်တံတားစတင်တည်ဆောက်စဉ်က တိုင်လုံးရေ မည်မျှရှိသနည်း။",
+        options: ["၁၀၈၆", "၁၀၈၇", "၁၀၈၈"],
+        answer: "၁၀၈၆"
+    },
+    27: {
+        q: "ချင်းအမျိုးသားနေ့ကို ဖော်ပြပါ။",
+        options: ["ဇန်နဝါရီ၂၀ရက်", "ဖေဖော်ဝါရီ၂၀ရက်", "မတ်လ၂၀ရက်"],
+        answer: "ဖေဖော်ဝါရီ၂၀ရက်"
+    },
+    28: {
+        q: "မြိတ်ကျွန်းစုတွင် အကြီးဆုံးကျွန်းကို ရွေးပါ။",
+        options: ["ကတန်ကျွန်း", "မလိကျွန်း", "ကက်သရင်းကျွန်း"],
+        answer: "ကတန်ကျွန်း"
+    },
+     29: {
+        q: "ကယားပြည်နယ်၏ အမြင့်ဆုံးတောင်ကို ရွေးပါ။",
+        options: ["နတ်တောင်", "မြွေတောင်", "ကံ့ကူတောင်"],
+        answer: "နတ်တောင်"
+    },
+     30: {
+        q: "ဧရိယာအနည်းဆုံးတိုင်းဒေသကြီးကို ရွေးပါ။",
+        options: ["တနင်္သာရီတိုင်း‌ဒေသကြီး", "ပဲခူးတိုင်းဒေသကြီး", "ရန်ကုန်တိုင်းဒေသကြီး"],
+        answer: "ရန်ကုန်တိုင်းဒေသကြီး"
+    },
+     31: {
+        q: "သီပေါမင်း၏ ငယ်နာမည်ကို ဖော်ပြပါ။",
+        options: ["မောင်အေး", "မောင်‌‌‌ရေချမ်း", "မောင်ရေစက်"],
+        answer: "မောင်ရေစက်"
+    },
+    32: {
+        q: "ကျန်စစ်သားသည် ထီးနန်းကို မည်မျှစိုးစံခဲ့သနည်း။",
+        options: ["၁၈နှစ်", "၂၀နှစ်", "၂၈နှစ်"],
+        answer: "၂၈နှစ်"
+    },
+    33: {
+        q: "ဦးသန့်၏ဇာတိကိုဖော်ပြပါ။",
+        options: ["ပန်းတနော်", "မြိတ်", "ညောင်လေးပင်"],
+        answer: "ပန်းတနော်"
+    },
+     34: {
+        q: "တို့ဗမာအစည်းအရုံး၏ ပထမအကြိမ် သခင်ကွန်ဖရင့်ကို မည်သည့်မြို့တွင် ကျင်းပခဲ့သနည်း။",
+        options: ["ရန်ကုန်", "မန္တလေး", "ရေနံချောင်း"],
+        answer: "ရေနံချောင်း"
+    },
+    35: {
+        q: "မြန်မာနိုင်ငံတော်သီချင်းကို မည်သူက ရေးစပ်စီကုံးခဲ့သနည်း။",
+        options: ["ဝိုင်အမ်ဘီဆရာတင်", "သခင်ဘသောင်း", "ဝိုင်အမ်ဘီဆရာမြ"],
+        answer: "ဝိုင်အမ်ဘီဆရာတင်"
+    },
+     36: {
+        q: "မြန်မာပြက္ခဒိန်ကို စတင်တီထွင်ခဲ့သူမှာ မည်သူနည်း။",
+        options: ["ကနောင်မင်းသား", "နတ်ရှင်နောင်", "မင်းမောင်"],
+        answer: "မင်းမောင်"
+    },
+    37: {
+        q: "ဗူးဘုရားကို မည်သည့်မင်းက တည်ထားခဲ့သနည်း။",
+        options: ["အနော်ရထာ", "ကျန်စစ်သား", "ပျူစောထီး"],
+        answer: "ပျူစောထီး"
+    },
+    38: {
+        q: "တောင်ငူမင်းဆက်ကို တည်ထောင်ခဲ့သောမင်းမှာ မည်သူနည်း။",
+        options: ["မင်းကြီးညို", "တပင်‌ရွှေထီး", "ဘုရင့်နောင်"],
+        answer: "မင်းကြီးညို"
+    },
+     39: {
+        q: "ချင်းတွင်းမြစ်သည် ဧရာဝတီမြစ်သို့ မည်သည့်မြို့အနီးတွင် စီးဝင်သနည်း။",
+        options: ["ပခုက္ကူ", "မြင်းခြံ","သာစည်"],
+        answer: "မြင်းခြံ"
+    },
+    40: {
+        q: "မြန်မာနိုင်ငံ၏ကမ်းရိုးတန်းအရှည်မိုင်ကို ဖော်ပြပါ။",
+        options: ["၁၃၇၅မိုင်", "၁၃၇၈မိုင်", "၁၃၈၅မိုင်"],
+        answer: "၁၃၈၅မိုင်"
+    },
+    41: {
+        q: "ပဲခူး-စစ်တောင်းတူးမြောင်း၏အရှည်မှာ မည်မျှနည်း။",
+        options: ["၃၆မိုင်", "၃၈မိုင်", "၄၈မိုင်"],
+        answer: "၃၈မိုင်"
+    },
+     42: {
+        q: "အပြည်ပြည်ဆိုင်ရာဒီမိုကရေစီနေ့ကို ဖော်ပြပါ။",
+        options: ["စက်တင်ဘာ၁၃ရက်", "စက်တင်ဘာ၁၄ရက်", "စက်တင်ဘာ၁၅ရက်"],
+        answer: "စက်တင်ဘာ၁၅ရက်"
+    },
+    43: {
+        q: "မြန်မာနိုင်ငံတွင် မီးပြတိုက် မည်မျှရှိသနည်း။",
+        options: ["၇", "၈", "၉"],
+        answer: "၈"
+    },
+     44: {
+        q: "ဆရာဇော်ဂျီ၏ သင်သေသွားသော်ကဗျာသည် မည်သည့်မဂ္ဂဇင်းတွင် ပါဝင်ခဲ့သနည်း။",
+        options: ["ငွေတာရီ", "အိုးဝေ", "သွေးသောက်"],
+        answer: "အိုးဝေ"
+    },
+    45: {
+        q: "မင်းကွန်းခေါင်းလောင်းကြီးကို မည်သည့်မင်းလက်ထက်တွင် သွန်းလုပ်ခဲ့သနည်း။",
+        options: ["ဘကြီးတော်ဘုရား", "ဘိုးတော်ဘုရား", "စစ်ကိုင်းမင်း"],
+        answer: "ဘိုးတော်ဘုရား"
+    },
+    46: {
+        q: "အင်းတော်ကြီးတောရိုင်းတိရစ္ဆာန်ဘေးမဲ့တော တည်ထောင်ခဲ့သော ခုနှစ်ကို ရွေးပါ။",
+        options: ["၁၉၉၈", "၁၉၉၉", "၂၀၀၀"],
+        answer: "၁၉၉၉"
+    },
+    47: {
+        q: "အရှေ့ကိုလျှောက်ပါလို့ အစချီသီချင်းကို စတင်သီဆိုခဲ့သူမှာ မည်သူနည်း။",
+        options: ["ရွှေမန်းတင်မောင်", "ဦးဖိုးစိန်", "စိန်ဗေဒါ"],
+        answer: "စိန်ဗေဒါ"
+    },
+    48: {
+        q: "‌‌‌ဒေါ်ဦးဇွန်း တည်ထောင်ခဲ့သော ဘိုးဘွားရိပ်သာ မည်မျှရှိသနည်း။",
+        options: ["၅", "၆", "၇"],
+        answer: "၅"
+    },
+     49: {
+        q: "‌‌‌ပထမဦးဆုံးသော အမျိုးသားကျောင်း၏ ပထမဆုံးကျောင်းအုပ်ကို ဖော်ပြပါ။",
+        options: ["ဦးဖိုးကျား", "ဦးဖိုးလတ်", "ဦးဖိုးလှ"],
+        answer: "ဦးဖိုးလတ်"
+    },
+     50: {
+        q: "‌‌ရန်ကုန်ပညာရေးတက္ကသိုလ်၏ ပထမဦးဆုံးပါမောက္ခချုပ် ဒုတိယဗိုလ်မှူးကြီးအမည်မှာ မည်သူနည်း။",
+        options: ["ဦးစံမြင့်", "ဦးမြင့်စံ", "ဦးမြင့်မောင်"],
+        answer: "ဦးစံမြင့်"
+    },
+    51: {
+        q: "‌‌ရဲရွာတာတမံကို မည်သည့်ခုနှစ်တွင် စတင်ဖွင့်လှစ်ခဲ့သနည်း။",
+        options: ["၂၀၀၈", "၂၀၀၉", "၂၀၁၀"],
+        answer: "၂၀၁၀"
+    },
+    52: {
+        q: "‌‌မြန်မာနိုင်ငံသည် မည်သည့်ခုနှစ်တွင် အာဆီယံအဖွဲ့ဝင်နိုင်ငံဖြစ်ခဲ့သနည်း။",
+        options: ["၁၉၉၆", "၁၉၉၇", "၁၉၉၈"],
+        answer: "၁၉၉၇"
+    },
+    53: {
+        q: "‌‌သေနင်္ဂဗျူဟာဘွဲ့ရေးသားစပ်ဆိုခဲ့သူမှာ မည်သူနည်း။",
+        options: ["နတ်ရှင်နောင်", "ကနောင်မင်းသား", "လက်ဝဲသုန္ဒရ"],
+        answer: "လက်ဝဲသုန္ဒရ"
+    },
+    54: {
+        q: "‌‌မြန်မာပြည်တွင် ပထမဆုံးသတင်းစာကို မည်သည့်မြို့တွင် ထုတ်ခဲ့သနည်း။",
+        options: ["ရန်ကုန်", "ပဲခူး", "မော်လမြိုင်"],
+        answer: "မော်လမြိုင်"
+    },
+     55: {
+        q: "‌‌စစ်ကိုင်းမင်းဆက်ကိုတည်ထောင်ခဲ့သည့် အသင်္ခယာစောယွန်း၏ ကြင်ရာတော်မှာ မည်သူနည်း။",
+        options: ["စောမို", "စောနှောင်း", "ခင်နှောင်း"],
+        answer: "စောနှောင်း"
+    },
+     56: {
+        q: "‌‌စစ်သူကြီးမဟာဗန္ဓုလ၏ မွေးရပ်ဇာတိမှာ ဘုတလင်မြို့နယ် မည်သည့်ရွာဖြစ်သနည်း။",
+        options: ["ဒီပဲယင်း", "ငပယင်း", "နတ်ရွာ"],
+        answer: "ငပယင်း"
+    },
+     57: {
+        q: "‌မြန်မာ့ပထမဆုံး ခေတ်ဆန်း ကဗျာဆရာကို ဖော်ပြပါ။",
+        options: ["ဇော်ဂျီ", "မင်းသုဝဏ်", "မင်းယုဝေ"],
+        answer: "ဇော်ဂျီ"
+    },
+
+    58: {
+        q: "‌‌မြန်မာနိုင်ငံ၏ ပထမဆုံးကွန်ပျူတာတက္ကသိုလ် ပါမောက္ခချုပ်မှာ မည်သူနည်း။",
+        options: ["ဒေါက်တာတင်မောင်", "ဒေါက်တာကျော်သိန်း", "ဒေါက်တာပိုက်တင်"],
+        answer: "ဒေါက်တာတင်မောင်"
+    },
+
+     59: {
+        q: "‌‌မြန်မာ့ပထမဆုံး စက်ရုပ်တီထွင်သူကို ဖော်ပြပါ။",
+        options: ["ဦးကြည်မောင်", "ဦးမောင်ကြည်", "ဦးကြည်"],
+        answer: "ဦးကြည်"
+    },
+
+     60: {
+        q: "‌‌လေးကျွန်းစကြာရပ်တော်မူမြတ်စွာဘုရားကြီးတွင် အထပ်မည်မျှရှိသနည်း။",
+        options: ["၃၀", "၃၁", "၂၇"],
+        answer: "၃၁"
+    },
+
+
+};
+
+/* -------- TEAM SYSTEM -------- */
+let teams = [
+    { name: "Team 1", score: 0 },
+    { name: "Team 2", score: 0 },
+    { name: "Team 3", score: 0 },
+    { name: "Team 4", score: 0 },
+    { name: "Team 5", score: 0 },
+    { name: "Team 6", score: 0 }
+];
+
+function updateTeamUI() {
+    let html = "";
+
+    teams.forEach((team, index) => {
+        html += `
+            <div class="team-btn ${index === currentTeam ? 'active' : ''}">
+                <strong>${team.name}</strong>
+                <span>အမှတ်: ${team.score}</span>
+            </div>
+        `;
+    });
+
+    document.getElementById("teams").innerHTML = html;
+}
+
+
+
+
+let currentTeam = 0;        // 0 = Team1, 1 = Team2, ...
+let currentQuestion = 0;   // question index
+const totalTeams = 6;
+const totalQuestions = 60;
+
+
+
+function startGame() {
+    currentTeam = 0; // Team 1 starts
+    updateTeamUI();
+}
+
+
+let questionAnswered = false;
+let timer;
+let timeLeft = 30;
+let currentAnswer = "";
+let currentButton = null;
+
+const grid = document.getElementById("numberGrid");
+
+/* Create numbers 1–60 */
+for (let i = 1; i <= 60; i++) {
+    const btn = document.createElement("button");
+    btn.textContent = i;
+    btn.onclick = () => loadQuestion(i, btn);
+    grid.appendChild(btn);
+}
+
+function loadQuestion(num, btn) {
+
+    if (questionAnswered) {
+        alert("ဒီအလှည့်မှာ မေးခွန်းတစ်ခုပဲ ဖြေခွင့်ရှိပါတယ်");
+        return;
+    }
+
+    if (!questions[num]) {
+        alert("No question added for this number yet!");
+        return;
+    }
+
+    questionAnswered = true;
+
+    currentButton = btn;
+    btn.classList.add("used");
+    btn.disabled = true;
+
+    document.getElementById("quizBox").style.display = "block";
+    document.getElementById("answerText").textContent = "";
+
+    document.getElementById("questionText").textContent = questions[num].q;
+    currentAnswer = questions[num].answer;
+
+    const optDiv = document.getElementById("options");
+    optDiv.innerHTML = "";
+
+    questions[num].options.forEach(opt => {
+        optDiv.innerHTML += `
+            <label>
+                <input type="radio" name="option">
+                ${opt}
+            </label>`;
+    });
+
+    startTimer();
+}
+
+
+function startTimer() {
+    clearInterval(timer);
+    timeLeft = 30;
+    document.getElementById("timer").textContent = "Time: 30";
+
+    const bgSound = document.getElementById("bgSound"); // your exciting background sound
+    bgSound.currentTime = 0;
+    bgSound.play().catch(err => console.log(err));
+
+    timer = setInterval(() => {
+        timeLeft--;
+        document.getElementById("timer").textContent = "Time: " + timeLeft;
+
+        // optional: beep in last 5 seconds
+        if (timeLeft <= 5 && timeLeft > 0) {
+            document.getElementById("beep").play();
+        }
+
+        if (timeLeft <= 0) {
+            clearInterval(timer);
+            bgSound.pause();  // stop the exciting sound
+            alert("အချိန်ပြည့်ပါပြီ");
+        }
+    }, 1000);
+}
+
+
+function showAnswer() {
+    clearInterval(timer);
+
+     // stop excitement sound
+    const bgSound = document.getElementById("bgSound");
+    bgSound.pause();
+    bgSound.currentTime = 0;
+
+    const selected = document.querySelector('input[name="option"]:checked');
+    const answerDiv = document.getElementById("answerText");
+
+    if (!selected) {
+        answerDiv.style.color = "#ff5252";
+        answerDiv.textContent = "⚠️ အဖြေရွေးချယ်ပါ။";
+        return;
+    }
+
+    const userAnswer = selected.parentElement.textContent.trim();
+
+    if (userAnswer === currentAnswer) {
+        teams[currentTeam].score++;
+         document.getElementById("correctSound").play();
+        answerDiv.style.color = "#00e676";
+        answerDiv.textContent = "✅ အဖြေမှန်ပါတယ်!";
+        
+    } else {
+          document.getElementById("wrongSound").play();  // play wrong answer sound
+    
+        answerDiv.style.color = "#8B0000";
+        answerDiv.textContent =
+            "❌ အဖြေမှားပါတယ်။ အဖြေမှန်မှာ " + currentAnswer + " ဖြစ်ပါတယ်။";
+            
+    }
+    updateTeamUI();
+
+    setTimeout(() => {
+        document.getElementById("quizBox").style.display = "none";
+        nextTeamTurn();
+    }, 2500);
+}
+
+
+function nextTeamTurn() {
+    questionAnswered = false;
+    currentTeam = (currentTeam + 1) % teams.length;
+    updateTeamUI();
+    alert("နောက်အလှည့် - " + teams[currentTeam].name);
+}
+
+
+startGame();
+
+</script>
+
+</body>
+</html>
